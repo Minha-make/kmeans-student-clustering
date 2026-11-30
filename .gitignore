@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+.vscode/
+.env
+data/raw/*.csv
+.DS_Store
+PhieuGiaoNhiemVu*.xlsx
+
+# Không đẩy cấu hình agent, script cục bộ và nhật ký nội bộ lên GitHub
+.agents/
+verify_project.py
+test_import.py
+docs/PLAN_REVIEW_SUMMARY.md
+docs/ai_usage_log.md
