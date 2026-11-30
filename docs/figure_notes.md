@@ -4,4 +4,8 @@ Theo quy ước trong skill `report-figure-style`, mọi biểu đồ lưu vào 
 
 | Tên file | Nội dung mô tả | Hàm / Lệnh sinh ra | Seed (`RANDOM_STATE`) | Ghi chú |
 | :--- | :--- | :--- | :---: | :--- |
-| *(Chưa có biểu đồ)* | Các biểu đồ EDA sẽ được bổ sung ở `T03` | `python -m src.run_eda` | 42 | Khởi tạo ở `T01` |
+| `hist_features.png` | Lưới histogram phân phối 7 đặc trưng học tập sau lọc | `python -m src.run_eda` | 42 | EDA (T03), lưới 2x4, dpi 300 |
+| `corr_heatmap_pearson.png` | Heatmap ma trận tương quan Pearson của 7 đặc trưng | `python -m src.run_eda` | 42 | EDA (T03), khổ 6.4x4.0, dpi 300 |
+| `box_features_by_target.png` | Boxplot 7 đặc trưng chính phân theo nhóm Target | `python -m src.run_eda` | 42 | EDA (T03), bảng màu Okabe-Ito, dpi 300 |
+| `course_top10_counts.png` | Biểu đồ cột ngang top 10 mã ngành đông sinh viên nhất | `python -m src.run_eda` | 42 | EDA (T03, D004), khổ 6.4x4.0, dpi 300 |
+| `grade_zero_by_target.png` | Phân bố Target của nhóm điểm bằng 0 ở kỳ 1 và kỳ 2 | `python -m src.run_eda` | 42 | EDA (T03, D003), khổ 6.4x4.0, dpi 300 |
