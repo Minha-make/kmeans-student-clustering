@@ -32,3 +32,15 @@
   - `python verify_project.py`: **26 OK, 6 WARN, 0 FAIL** (`pytest`: `5 skipped in 0.12s`, ExitCode=0).
 - **Vấn đề**: Không.
 - **Việc tiếp theo**: Khởi tạo Git, đẩy `main` và nhánh `feature/t01-baseline-docs` lên GitHub chờ duyệt, sau đó thực hiện `T02` (`src/features.py` + `tests/test_features.py`).
+
+
+## 2026-12-01 (tiếp) — Thực hiện `T02`: Pipeline tiền xử lý (`src/features.py`) và kiểm thử đơn vị
+- **Đã làm**:
+  - Cài đặt `src/features.py` (thuần NumPy/pandas, không import `sklearn`): hằng số `FEATURE_COLS_MAIN`, `PROFILE_COLS`, `FORBIDDEN_IN_X` (22 cột cấm), hàm `build_features`, `select_X`, và hai lớp chuẩn hóa `ZScoreScaler`, `MinMaxScaler`.
+  - Viết 6 test đơn vị trong `tests/test_features.py` trên dữ liệu tổng hợp nhỏ, đối chiếu `sklearn.preprocessing.StandardScaler` và `MinMaxScaler`.
+- **Kết quả**:
+  - `python -m pytest tests/test_features.py -v`: **6 passed in 7.05s**.
+  - `python -m pytest -q`: **6 passed, 5 skipped in 1.81s** (`test_kmeans.py` vẫn giữ 5 test TODO skip).
+  - `python verify_project.py`: **27 OK, 5 WARN, 0 FAIL** (`no_sklearn_in_src: OK`).
+- **Vấn đề**: Không.
+- **Việc tiếp theo**: Đẩy nhánh `feature/t02-preprocessing` lên GitHub chờ duyệt để gộp vào `main`, sau đó trình bày kế hoạch ngắn cho `T03` (`src/run_eda.py`).
