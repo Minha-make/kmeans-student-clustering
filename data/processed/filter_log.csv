@@ -1,0 +1,2 @@
+step,rows_before,rows_after,rows_removed
+filter_enrolled_both_semesters_gt_0,4424,4244,180

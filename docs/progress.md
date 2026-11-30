@@ -44,3 +44,15 @@
   - `python verify_project.py`: **27 OK, 5 WARN, 0 FAIL** (`no_sklearn_in_src: OK`).
 - **Vấn đề**: Không.
 - **Việc tiếp theo**: Đẩy nhánh `feature/t02-preprocessing` lên GitHub chờ duyệt để gộp vào `main`, sau đó trình bày kế hoạch ngắn cho `T03` (`src/run_eda.py`).
+
+
+## 2026-12-01 (tiếp) — Thực hiện `T03`: Phân tích khám phá dữ liệu (`src/run_eda.py`)
+- **Đã làm**:
+  - Cài đặt `src/run_eda.py` (không import `sklearn`) và 4 unit test cho các hàm tính `eta^2`, IQR, lọc tương quan cao và nhóm điểm 0 trong `tests/test_eda.py`.
+  - Chạy `python -m src.run_eda` sinh đủ 7 CSV trong `data/processed/`, 5 biểu đồ PNG trong `figures/`, `docs/eda_summary.md` và cập nhật `docs/figure_notes.md`.
+- **Kết quả**:
+  - Lọc dòng: trước = **4.424**, sau = **4.244**, loại = **180** (4,07%).
+  - `python -m pytest -q`: **10 passed, 5 skipped** (`test_features.py` + `test_eda.py` đạt 100%).
+  - `verify_project.py`: 0 FAIL (`no_sklearn_in_src: OK`, `processed_data: OK`, `figures: OK`).
+- **Vấn đề**: Không; phát hiện đáng chú ý: `noeval_2nd` có giá trị max = `2.0` (2 trường hợp có `without evaluations > enrolled`), và có 5 cặp tương quan Pearson `|r| > 0.8`.
+- **Việc tiếp theo**: Đẩy nhánh `feature/t03-eda` lên GitHub chờ bạn duyệt và chốt các cổng quyết định `D003`, `D004`, `D_FEAT` (`T04`).
