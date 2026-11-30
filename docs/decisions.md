@@ -15,29 +15,20 @@ Tài liệu này ghi nhận toàn bộ các quyết định kiến trúc, dữ l
 - **Lý do**: Khoảng cách Euclid trong K-means không có ý nghĩa trên mã số phân loại rời rạc; `Target` chỉ dùng kiểm chứng ngoài sau phân cụm để tránh rò rỉ nhãn.
 
 ## D003 — Xử lý các quan sát có điểm bằng 0 (`grade == 0`)
-- **Trạng thái**: **Chờ số liệu EDA (`T03`)** | **Hạn chốt**: 01/12/2026 (sau `T03`)
-- **Câu hỏi**: Trong UCI #697, điểm bằng 0 ở kỳ 1 hoặc kỳ 2 có thể phản ánh trường hợp không có bài đánh giá (`evaluations == 0`) hoặc không đạt môn nào (`approved == 0`). Cần xử lý như thế nào khi đưa vào `X`?
-- **Các phương án**:
-  - (A) Giữ nguyên `grade == 0`.
-  - (B) Dùng biến phụ `grade_mean_eval` (trung bình điểm trên các kỳ có `evaluations > 0`, cần quy ước xử lý `NaN` nếu cả 2 kỳ đều không đánh giá).
-  - (C) Loại bỏ các dòng có `grade == 0`.
-- **Số liệu cần có để quyết**: Tỷ lệ và số dòng `grade == 0` từng kỳ, giao với `evaluations == 0` và `approved == 0`, phân bố `Target` của nhóm điểm 0, số dòng `grade_mean_eval` bị `NaN`.
+- **Trạng thái**: **Đã chốt — Phương án A** (01/12/2026)
+- **Quyết định**: Giữ nguyên giá trị `grade == 0` trên toàn bộ **4.244** dòng sau lọc (không thay bằng `grade_mean_eval` và không loại bỏ dòng điểm 0); giữ hai cột cờ `grade_zero_1st`, `grade_zero_2nd` để đối chiếu và diễn giải cụm sau này.
+- **Căn cứ số liệu (`docs/eda_summary.md`)**: Kỳ 1 có `538` dòng `grade_1st == 0` (`12.68%`, `Dropout=493`); kỳ 2 có `690` dòng `grade_2nd == 0` (`16.26%`, `Dropout=650`); tổng cộng `732` dòng (`17.25%`) có ít nhất một kỳ điểm 0, chứa tới `674` ca `Dropout`; còn `grade_mean_eval` bị `NaN` ở `164` dòng (`100%` là `Dropout`). Giữ nguyên nhóm này giúp bảo toàn cấu trúc nguy cơ bỏ học thực tế; tác động khoảng cách lớn giữa điểm `0` và dải điểm `10–18` sẽ được phân tích rõ trong phần diễn giải cụm và hạn chế.
 
 ## D004 — Ảnh hưởng của biến ngành học (`Course`)
-- **Trạng thái**: **Chờ số liệu EDA (`T03`)** | **Hạn chốt**: 01/12/2026 (sau `T03`)
-- **Câu hỏi**: Sự khác biệt giữa các ngành học ảnh hưởng tới điểm và tỷ lệ đạt như thế nào, và có cần thu hẹp hoặc chuẩn hóa theo ngành không?
-- **Các phương án**:
-  - (A) Giữ toàn bộ các ngành sau bước lọc `enrolled > 0`.
-  - (B) Chỉ xét nhóm top ngành đông sinh viên nhất.
-  - (C) Chuẩn hóa đặc trưng học tập theo từng ngành (within-course z-score).
-- **Số liệu cần có để quyết**: Top 10 ngành theo số lượng và %, hệ số $\eta^2 = SS_{\text{between}}/SS_{\text{total}}$ của `Course` lên từng đặc trưng, giá trị trung bình của 5 ngành đông nhất.
+- **Trạng thái**: **Đã chốt — Phương án A** (01/12/2026)
+- **Quyết định**: Giữ toàn bộ **17** mã ngành sau bước lọc `enrolled > 0` (không thu hẹp về top ngành và không chuẩn hóa đặc trưng theo từng ngành trong ma trận chính `X`); giữ `Course` trong `PROFILE_COLS` để kiểm tra cơ cấu ngành của các cụm sau phân cụm.
+- **Căn cứ số liệu (`docs/eda_summary.md`)**: Hệ số $\eta^2 = SS_{\text{between}}/SS_{\text{total}}$ của `Course` lên cả 7 đặc trưng đều dưới `8%` (cao nhất `0.0796` ở `approve_2nd`, `0.0783` ở `approve_1st`, `0.0620` ở `grade_1st`, `0.0493` ở `grade_2nd`), cho thấy khác biệt giữa các ngành không chi phối mạnh phương sai tổng thể của bộ đặc trưng.
 
 ## D_FEAT — Danh sách đặc trưng cuối và phép chuẩn hóa chính
-- **Trạng thái**: **Chờ EDA (`T03`)** | **Hạn chốt**: 01/12/2026 (tập đặc trưng sơ bộ) / **07/12/2026** (phép chuẩn hóa chính)
-- **Quyết định tạm thời**:
-  - Tập đặc trưng dự kiến ban đầu (`FEATURE_COLS_MAIN`): `approve_1st`, `approve_2nd`, `noeval_1st`, `noeval_2nd`, `grade_1st`, `grade_2nd`, `grade_delta`.
-  - Khi chạy thực nghiệm chọn $K$ (`T09`), dùng `z-score` làm cấu hình mặc định, sau đó chạy `T10` để phân tích độ nhạy giữa `z-score` và `min-max`.
-- **Điểm cần chốt**: Kiểm tra các cặp có tương quan cao `|r| > 0.8` từ EDA trước khi chốt danh sách đặc trưng cuối ở `T04`.
+- **Trạng thái**: **Đã chốt tập đặc trưng — Phương án A** (01/12/2026) | **Hạn chốt phép chuẩn hóa chính**: **07/12/2026**
+- **Quyết định tập đặc trưng**: Giữ đủ **7 đặc trưng** `FEATURE_COLS_MAIN`: `approve_1st`, `approve_2nd`, `noeval_1st`, `noeval_2nd`, `grade_1st`, `grade_2nd`, `grade_delta` (trên `4.244` dòng, 0 `NaN`/`inf`).
+- **Căn cứ & lưu ý (`docs/eda_summary.md`)**: Theo Spearman không có cặp nào `|r| > 0.8`; theo Pearson có 5 cặp `|r| > 0.8` (`approve_2nd–grade_2nd = 0.8593`, `approve_1st–approve_2nd = 0.8530`, `approve_1st–grade_1st = 0.8395`, `approve_1st–grade_2nd = 0.8047`, `grade_1st–grade_2nd = 0.8021`). Giữ đủ 7 đặc trưng giúp bảo toàn thông tin tiến độ cả hai học kỳ và biến động `grade_delta`; ảnh hưởng trọng số hình học của các cặp tương quan cao trong khoảng cách Euclid sẽ được ghi nhận rõ ở phần thảo luận/hạn chế.
+- **Phép chuẩn hóa chính**: Mặc định chạy thực nghiệm chọn $K$ (`T09`) bằng **`z-score`**, đối chiếu độ nhạy với `min-max` ở `T10` và chốt chính thức chậm nhất `07/12/2026`.
 
 ## D_FMT — Định dạng báo cáo, ưu tiên slide và lịch trình nộp/bảo vệ
 - **Trạng thái**: **Chốt một phần (30/11/2026)** | **Hạn chốt các mục TBD**: **06/12/2026**

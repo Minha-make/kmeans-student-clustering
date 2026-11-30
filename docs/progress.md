@@ -56,3 +56,15 @@
   - `verify_project.py`: 0 FAIL (`no_sklearn_in_src: OK`, `processed_data: OK`, `figures: OK`).
 - **Vấn đề**: Không; phát hiện đáng chú ý: `noeval_2nd` có giá trị max = `2.0` (2 trường hợp có `without evaluations > enrolled`), và có 5 cặp tương quan Pearson `|r| > 0.8`.
 - **Việc tiếp theo**: Đẩy nhánh `feature/t03-eda` lên GitHub chờ bạn duyệt và chốt các cổng quyết định `D003`, `D004`, `D_FEAT` (`T04`).
+
+
+## 2026-12-01 (tiếp) — Thực hiện `T04`: Chốt ma trận đặc trưng `X` (`D003`, `D004`, `D_FEAT`)
+- **Đã làm**:
+  - Ghi nhận lựa chọn đã chốt của sinh viên vào `docs/decisions.md`: `D003` Phương án A (giữ nguyên `grade == 0`), `D004` Phương án A (giữ cả 17 ngành), `D_FEAT` Phương án A (giữ đủ 7 đặc trưng `FEATURE_COLS_MAIN`).
+  - Kiểm tra lại tính sạch của ma trận `X` qua `select_X`, `python -m pytest -q` và `python verify_project.py`.
+- **Kết quả**:
+  - Ma trận `X` (`features_zscore.csv`, `features_minmax.csv`) kích thước `(4244, 7)` sạch 100%, 0 `NaN`/`inf`, giữ tách biệt cột `Target`.
+  - `python -m pytest -q`: **10 passed, 5 skipped**.
+  - `python verify_project.py`: **30 OK, 2 WARN, 0 FAIL**.
+- **Vấn đề**: Không.
+- **Việc tiếp theo**: Đẩy nhánh `feature/t04-finalize-features` lên GitHub và trình bày kế hoạch ngắn cho `T05` (`KMeansScratch`).
