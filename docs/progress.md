@@ -68,3 +68,17 @@
   - `python verify_project.py`: **30 OK, 2 WARN, 0 FAIL**.
 - **Vấn đề**: Không.
 - **Việc tiếp theo**: Đẩy nhánh `feature/t04-finalize-features` lên GitHub và trình bày kế hoạch ngắn cho `T05` (`KMeansScratch`).
+
+
+## 2026-12-01 (tiếp) — Thực hiện `T05`: Tự cài đặt `KMeansScratch` (NumPy) và kiểm thử đối chiếu `sklearn`
+- **Đã làm**:
+  - Cài đặt đầy đủ `KMeansScratch` trong `src/kmeans.py` (thuần NumPy, không import `sklearn`): khởi tạo `random` và `kmeans++` (hoặc mảng tâm cho trước), gán cụm vector hóa, xử lý cụm rỗng (lấy điểm có sai số bình phương lớn nhất), lưu `inertia_history_` qua từng vòng lặp, điều kiện dừng theo nhãn không đổi / `tol` / `max_iter`, chọn kết quả J nhỏ nhất trong `n_init` lần chạy.
+  - Hoàn thiện 6 test trong `tests/test_kmeans.py` (gỡ bỏ toàn bộ skip TODO).
+- **Kết quả**:
+  - `python -m pytest -q`: **16 passed in 2.53s** (toàn bộ `test_features.py`, `test_eda.py`, `test_kmeans.py` xanh 100%).
+  - Đối chiếu trên `data/processed/features_zscore.csv` (`K = 4`, `RANDOM_STATE = 42`):
+    - Cùng tâm khởi tạo (`n_init=1`, `tol=1e-12`, `max_iter=1000`): `ARI = 1.000000`, `J_scratch = 9521.906771`, `J_sklearn = 9521.906771` (`rel_diff = 0.000e+00`).
+    - Nhiều khởi tạo (`n_init=10`): `ARI = 0.999844`, `J_scratch = 9513.505486`, `J_sklearn = 9513.402989` (`rel_diff = 1.077e-05`).
+  - `python verify_project.py`: **30 OK, 2 WARN, 0 FAIL** (`skeleton_modules` chỉ còn `evaluation.py` và `visualize.py`).
+- **Vấn đề**: Không.
+- **Việc tiếp theo**: Đẩy nhánh `feature/t05-kmeans-scratch` lên GitHub chờ duyệt để gộp vào `main`, sau đó trình bày kế hoạch ngắn cho `T06` (`src/evaluation.py` + bộ dữ liệu mô phỏng).
