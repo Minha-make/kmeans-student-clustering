@@ -82,3 +82,18 @@
   - `python verify_project.py`: **30 OK, 2 WARN, 0 FAIL** (`skeleton_modules` chỉ còn `evaluation.py` và `visualize.py`).
 - **Vấn đề**: Không.
 - **Việc tiếp theo**: Đẩy nhánh `feature/t05-kmeans-scratch` lên GitHub chờ duyệt để gộp vào `main`, sau đó trình bày kế hoạch ngắn cho `T06` (`src/evaluation.py` + bộ dữ liệu mô phỏng).
+
+
+## 2026-12-06 — Đồng bộ `PLAN.md`, gắn tag `v0.1` và hoàn thiện `T06` (`src/evaluation.py` + `src/synthetic_data.py`)
+- **Đã làm**:
+  - Rà soát và đồng bộ `docs/PLAN.md` cùng `docs/decisions.md` theo hiện trạng thực tế sau `T01`–`T05`, phản ánh lịch bảo vệ linh hoạt theo mốc chất lượng, ưu tiên hoàn thiện Slide Beamer (`report/slides/`) trước Báo cáo LaTeX, và gắn tag `v0.1` trên `main` (`06f4e24`).
+  - Cài đặt đầy đủ `src/evaluation.py` thuần NumPy (không import `sklearn`): `adjusted_rand_index` (số nguyên chính xác trên bảng ngẫu nhiên), `elbow`, `silhouette` (dịch tâm chống triệt tiêu + tính theo lô `batch_size=512`), `davies_bouldin`, `calinski_harabasz`, `stability_ari` (nhiều seed) và `subsample_stability_ari` (subsampling không hoàn lại 80%/20% + `predict()`).
+  - Cài đặt `src/synthetic_data.py` sinh dữ liệu mô phỏng có kiểm soát với tâm cụm cách đều xoay trực giao ngẫu nhiên ($K^* = 4, d = 7, n = 600$) và đánh giá khôi phục $K^*$.
+  - Viết 8 unit test trong `tests/test_evaluation.py` đối chiếu trực tiếp `sklearn.metrics` và kiểm tra hiệu năng cỡ UCI #697.
+- **Kết quả**:
+  - `python -m pytest -q`: **24 passed in 3.13s** (0 skipped).
+  - `python -m src.synthetic_data` ($n = 600, d = 7, K^* = 4, \text{RANDOM\_STATE} = 42$): cả 3 chỉ số chọn đúng $K^* = 4$ (`Silhouette = 0.6068`, `DBI = 0.5612`, `CH = 912.50`, `ARI@K* = 1.000000`).
+  - Đối chiếu trên `data/processed/features_zscore.csv` ($n = 4.244, d = 7, K = 4$): `silhouette` chạy hết **`0.282s`**, chênh lệch so với `sklearn`: `sil_diff = 1.546e-09`, `dbi_diff = 1.110e-16`, `ch_diff = 0.000e+00`.
+  - `python verify_project.py`: **30 OK, 2 WARN, 0 FAIL** (`no_sklearn_in_src: OK`; khung TODO chỉ còn `src/visualize.py`).
+- **Vấn đề**: Không.
+- **Việc tiếp theo**: Đẩy tag `v0.1` và nhánh `feature/t06-evaluation-and-synthetic` lên GitHub chờ duyệt để gộp vào `main`, sau đó thực hiện `T07` (`docs/math_proofs.md`).
