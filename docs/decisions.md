@@ -25,33 +25,34 @@ Tài liệu này ghi nhận toàn bộ các quyết định kiến trúc, dữ l
 - **Căn cứ số liệu (`docs/eda_summary.md`)**: Hệ số $\eta^2 = SS_{\text{between}}/SS_{\text{total}}$ của `Course` lên cả 7 đặc trưng đều dưới `8%` (cao nhất `0.0796` ở `approve_2nd`, `0.0783` ở `approve_1st`, `0.0620` ở `grade_1st`, `0.0493` ở `grade_2nd`), cho thấy khác biệt giữa các ngành không chi phối mạnh phương sai tổng thể của bộ đặc trưng.
 
 ## D_FEAT — Danh sách đặc trưng cuối và phép chuẩn hóa chính
-- **Trạng thái**: **Đã chốt tập đặc trưng — Phương án A** (01/12/2026) | **Hạn chốt phép chuẩn hóa chính**: **07/12/2026**
+- **Trạng thái**: **Đã chốt tập đặc trưng — Phương án A** (01/12/2026) | **Chuẩn hóa chính**: Mặc định **`z-score`** (xác nhận độ nhạy ở `T10`)
 - **Quyết định tập đặc trưng**: Giữ đủ **7 đặc trưng** `FEATURE_COLS_MAIN`: `approve_1st`, `approve_2nd`, `noeval_1st`, `noeval_2nd`, `grade_1st`, `grade_2nd`, `grade_delta` (trên `4.244` dòng, 0 `NaN`/`inf`).
-- **Căn cứ & lưu ý (`docs/eda_summary.md`)**: Theo Spearman không có cặp nào `|r| > 0.8`; theo Pearson có 5 cặp `|r| > 0.8` (`approve_2nd–grade_2nd = 0.8593`, `approve_1st–approve_2nd = 0.8530`, `approve_1st–grade_1st = 0.8395`, `approve_1st–grade_2nd = 0.8047`, `grade_1st–grade_2nd = 0.8021`). Giữ đủ 7 đặc trưng giúp bảo toàn thông tin tiến độ cả hai học kỳ và biến động `grade_delta`; ảnh hưởng trọng số hình học của các cặp tương quan cao trong khoảng cách Euclid sẽ được ghi nhận rõ ở phần thảo luận/hạn chế.
-- **Phép chuẩn hóa chính**: Mặc định chạy thực nghiệm chọn $K$ (`T09`) bằng **`z-score`**, đối chiếu độ nhạy với `min-max` ở `T10` và chốt chính thức chậm nhất `07/12/2026`.
+- **Căn cứ & lưu ý (`docs/eda_summary.md`)**: Theo Spearman không có cặp nào `|r| > 0.8`; theo Pearson có 5 cặp `|r| > 0.8` (`approve_2nd–grade_2nd = 0.8593`, `approve_1st–approve_2nd = 0.8530`, `approve_1st–grade_1st = 0.8395`, `approve_1st–grade_2nd = 0.8047`, `grade_1st–grade_2nd = 0.8021`). Giữ đủ 7 đặc trưng giúp bảo toàn thông tin tiến độ cả hai học kỳ và biến động `grade_delta`; ảnh hưởng trọng số hình học của các cặp tương quan cao và ngoại lai `noeval_2nd = 2.0` trong khoảng cách Euclid sẽ được kiểm tra ở `T10`/`T12` và ghi nhận rõ ở phần thảo luận/hạn chế.
+- **Phép chuẩn hóa chính**: Dùng **`z-score`** làm mặc định khi chạy thực nghiệm chọn $K$ (`T09`), đối chiếu độ nhạy với `min-max` ở `T10` (chỉ đổi mặc định nếu `z-score` lộ bất thường nghiêm trọng).
 
 ## D_FMT — Định dạng báo cáo, ưu tiên slide và lịch trình nộp/bảo vệ
-- **Trạng thái**: **Chốt một phần (30/11/2026)** | **Hạn chốt các mục TBD**: **06/12/2026**
+- **Trạng thái**: **Đã chốt hướng (30/11/2026); xác nhận lịch linh hoạt (06/12/2026)**
 - **Đã chốt**:
-  - Báo cáo chính thức viết bằng **LaTeX** (đang chờ template từ sinh viên).
-  - **Ưu tiên làm Slide thuyết trình trước** báo cáo chi tiết.
-- **Các mục TBD (hạn sinh viên hỏi GVHD: 06/12/2026)**:
+  - Báo cáo chính thức viết bằng **LaTeX** (chờ template báo cáo từ sinh viên).
+  - **Ưu tiên hoàn thiện Slide thuyết trình trước** báo cáo chi tiết (đã có sẵn khung LuaLaTeX HUST Beamer trong `report/slides/`).
+  - **Lịch trình linh hoạt**: ưu tiên hoàn thiện sạch toàn bộ mã nguồn, thực nghiệm, slide và báo cáo theo từng mốc chất lượng (`v0.1`–`v1.0`), hoàn thành xong sẽ bảo vệ (không ép cắt giảm chất lượng vì ngày cứng).
+- **Các mục TBD (bổ sung khi có thông báo chính thức từ Khoa/GVHD)**:
   - Hạn nộp báo cáo thực tế: **TBD**
   - Ngày bảo vệ thực tế: **TBD**
   - Thời lượng trình bày tối đa (phút): **TBD**
   - Hình thức nộp (bản cứng / file PDF / hệ thống): **TBD**
 
 ## D005 — Lựa chọn số cụm $K$ cuối cùng
-- **Trạng thái**: **Chờ thực nghiệm Tuần 12 (`T09`–`T11`)** | **Hạn chốt**: 10–11/12/2026
+- **Trạng thái**: **Chờ thực nghiệm Giai đoạn 3 (`T09`–`T11`)**
 - **Câu hỏi**: Số cụm $K \in [2, 10]$ nào phản ánh tốt nhất cấu trúc hồ sơ học tập trên dữ liệu UCI #697?
-- **Căn cứ sẽ dùng**: Bảng đa chỉ số (`J`/Elbow, Silhouette, Davies-Bouldin, Calinski-Harabasz), độ nhạy chuẩn hóa/khởi tạo (`T10`), độ ổn định ARI qua nhiều seed và bootstrap 80%/`predict()` (`T11`), và khả năng diễn giải hồ sơ cụm.
+- **Căn cứ sẽ dùng**: Bảng đa chỉ số (`J`/Elbow, Silhouette, Davies-Bouldin, Calinski-Harabasz), độ nhạy chuẩn hóa/khởi tạo (`T10`), độ ổn định ARI qua nhiều seed và subsampling không hoàn lại 80%/20% + `predict()` (`T11`), và khả năng diễn giải hồ sơ cụm.
 
 ## D_T05 — Tiêu chí kiểm thử đối chiếu `KMeansScratch` với `scikit-learn`
-- **Trạng thái**: **Tạm chốt chờ GVHD xác nhận** (hạn hỏi thầy: **06/12/2026**)
+- **Trạng thái**: **Đạt thực nghiệm trên `T05` (`ARI = 1.0`, `rel_diff_J = 0`); chờ GVHD xác nhận kèm `T08`**
 - **Tiêu chí**:
   - Khi dùng **cùng tâm khởi tạo**: truyền mảng tâm vào `sklearn.cluster.KMeans(init=<mảng tâm>, n_init=1, algorithm="lloyd", tol=<rất nhỏ>, max_iter=<lớn>)` với `tol` và `max_iter` tương ứng ở `KMeansScratch`; yêu cầu `ARI >= 0.999` (mục tiêu `1.0`) và độ chênh $J$ tương đối `< 1e-6`.
   - Khi chạy với **nhiều lần khởi tạo ngẫu nhiên**: đối chiếu giá trị hàm mục tiêu $J$ nhỏ nhất.
 
-## D_SCOPE — Quy tắc cắt giảm phần Mở rộng nếu sát hạn
-- **Trạng thái**: **Đã chốt** (30/11/2026)
-- **Quyết định**: Sẵn sàng cắt bỏ `T14` (so sánh GMM/Hierarchical/DBSCAN) nếu sát mốc đóng băng thực nghiệm `14/12/2026`, và cắt `T18` (Dashboard Streamlit) nếu sát mốc `26/12/2026`, nhằm bảo vệ chất lượng các hạng mục Bắt buộc.
+## D_SCOPE — Quy tắc mở rộng (`T14`, `T18`)
+- **Trạng thái**: **Đã chốt** (30/11/2026; cập nhật 06/12/2026)
+- **Quyết định**: Ưu tiên hoàn thiện sạch toàn bộ hạng mục Bắt buộc và Nên có trước; hai hạng mục Mở rộng (`T14` so sánh GMM/Hierarchical/DBSCAN và `T18` Dashboard Streamlit) là tùy chọn bổ sung nếu muốn mở rộng trước khi khóa mốc `v0.5` / `v1.0`.
