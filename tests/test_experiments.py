@@ -1,0 +1,110 @@
+"""Kiểm thử đơn vị cho pipeline thực nghiệm chọn số cụm K (T09)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.config import RANDOM_STATE
+from src.features import FEATURE_COLS_MAIN
+from src.run_experiments import evaluate_k_range, load_scaled_X
+from src.synthetic_data import generate_synthetic_clusters
+from src.visualize import plot_elbow, plot_k_selection_metrics
+
+
+def test_evaluate_k_range_returns_expected_columns_and_valid_metrics() -> None:
+    """Kiểm tra evaluate_k_range xuất đủ cột, J không tăng và các chỉ số hợp lệ."""
+    X, _, _ = generate_synthetic_clusters(
+        n_samples_per_cluster=35,
+        n_clusters=3,
+        n_features=7,
+        cluster_std=0.7,
+        random_state=RANDOM_STATE,
+    )
+    df = evaluate_k_range(
+        X,
+        k_values=range(2, 6),
+        init="kmeans++",
+        n_init=5,
+        random_state=RANDOM_STATE,
+    )
+
+    expected_cols = {
+        "k",
+        "inertia",
+        "inertia_drop_pct",
+        "silhouette",
+        "davies_bouldin",
+        "calinski_harabasz",
+        "n_iter",
+        "min_cluster_size",
+        "max_cluster_size",
+        "min_cluster_pct",
+        "max_cluster_pct",
+    }
+    assert expected_cols.issubset(df.columns)
+    assert df["k"].tolist() == [2, 3, 4, 5]
+    assert np.isnan(df.loc[0, "inertia_drop_pct"])
+
+    inertias = df["inertia"].to_numpy()
+    assert np.all(inertias[1:] <= inertias[:-1] + 1e-6)
+    assert np.all((df["silhouette"] >= -1.0) & (df["silhouette"] <= 1.0))
+    assert np.all(df["davies_bouldin"] >= 0.0)
+    assert np.all(df["calinski_harabasz"] >= 0.0)
+    assert np.all(df["min_cluster_size"] >= 1)
+    assert np.all(df["max_cluster_size"] <= X.shape[0])
+    assert df.loc[df["silhouette"].idxmax(), "k"] == 3
+
+
+def test_evaluate_k_range_reproducible() -> None:
+    """Kiểm tra cùng RANDOM_STATE cho bảng kết quả giống hệt nhau."""
+    X, _, _ = generate_synthetic_clusters(
+        n_samples_per_cluster=30,
+        n_clusters=3,
+        n_features=7,
+        cluster_std=0.75,
+        random_state=RANDOM_STATE,
+    )
+    df1 = evaluate_k_range(X, k_values=range(2, 5), n_init=5, random_state=RANDOM_STATE)
+    df2 = evaluate_k_range(X, k_values=range(2, 5), n_init=5, random_state=RANDOM_STATE)
+    pd.testing.assert_frame_equal(df1, df2)
+
+
+def test_plot_elbow_and_metrics_save_nonempty_pngs(tmp_path: Path) -> None:
+    """Kiểm tra plot_elbow và plot_k_selection_metrics lưu được ảnh PNG hợp lệ."""
+    k_vals = [2, 3, 4, 5]
+    inertias = [1200.0, 520.0, 410.0, 360.0]
+    silhouettes = [0.45, 0.62, 0.50, 0.41]
+    dbis = [0.95, 0.58, 0.88, 1.12]
+    chs = [180.0, 490.0, 380.0, 310.0]
+
+    elbow_path = tmp_path / "elbow_test.png"
+    metrics_path = tmp_path / "metrics_test.png"
+
+    plot_elbow(k_vals, inertias, output_path=elbow_path)
+    plot_k_selection_metrics(k_vals, silhouettes, dbis, chs, output_path=metrics_path)
+
+    assert elbow_path.is_file() and elbow_path.stat().st_size > 1000
+    assert metrics_path.is_file() and metrics_path.stat().st_size > 1000
+
+
+def test_load_scaled_x_excludes_target_and_uses_7_features(tmp_path: Path) -> None:
+    """Kiểm tra load_scaled_X chỉ lấy đúng 7 đặc trưng FEATURE_COLS_MAIN và loại bỏ Target."""
+    rng = np.random.default_rng(RANDOM_STATE)
+    data = {col: rng.normal(0.0, 1.0, size=12) for col in FEATURE_COLS_MAIN}
+    data["Target"] = ["Graduate", "Dropout", "Enrolled"] * 4
+    data["Course"] = [9500] * 12
+    csv_path = tmp_path / "features_zscore.csv"
+    pd.DataFrame(data).to_csv(csv_path, index=False)
+
+    X, df = load_scaled_X(scaler="zscore", data_dir=tmp_path)
+    assert X.shape == (12, 7)
+    assert X.dtype == np.float64
+    assert np.isfinite(X).all()
+    assert "Target" in df.columns
+
+    with pytest.raises(ValueError, match="scaler"):
+        load_scaled_X(scaler="robust", data_dir=tmp_path)
