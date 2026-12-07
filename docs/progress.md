@@ -97,3 +97,16 @@
   - `python verify_project.py`: **30 OK, 2 WARN, 0 FAIL** (`no_sklearn_in_src: OK`; khung TODO chỉ còn `src/visualize.py`).
 - **Vấn đề**: Không.
 - **Việc tiếp theo**: Đẩy tag `v0.1` và nhánh `feature/t06-evaluation-and-synthetic` lên GitHub chờ duyệt để gộp vào `main`, sau đó thực hiện `T07` (`docs/math_proofs.md`).
+
+
+## 2026-12-06 (tiếp) — Hoàn thiện `T07`: Cơ sở toán học của K-means & K-means++ (`docs/math_proofs.md`)
+- **Đã làm**:
+  - Gộp `feature/t06-evaluation-and-synthetic` vào `main` (`c20bd01`), đẩy lên `origin/main` và mở nhánh `feature/t07-math-foundations`.
+  - Soạn thảo đầy đủ `docs/math_proofs.md`: phát biểu hình thức bài toán phân hoạch $J(\mathcal{P}, M)$ ($n = 4.244, d = 7$), chứng minh Bổ đề 1 (bằng cả đại số lẫn Hessian $2|C|I_d \succ 0$), Định lý 1 ($J^{(t,\text{update})} \le J^{(t,\text{assign})} \le J^{(t-1)}$ kèm trường hợp xử lý cụm rỗng của `src/kmeans.py`), Định lý 2 (hội tụ sau hữu hạn bước $\le K^n$ về cực tiểu địa phương), phản ví dụ hình chữ nhật $4 \times 2$ ($J^* = 4$ vs $J_{\text{local}} = 16$), phân tích phân phối $D(x)^2$ & chặn kỳ vọng $O(\log K)$ của K-means++ (Arthur & Vassilvitskii, 2007), dàn ý trình bày trên bảng và ánh xạ 1-1 sang mã nguồn.
+  - Chạy kiểm chứng `KMeansScratch` trên ví dụ $4 \times 2$ và `data/processed/features_zscore.csv` ($K = 4$, `RANDOM_STATE = 42`, `tol = 1e-9`) đối chiếu trực tiếp chuỗi `inertia_history_`.
+- **Kết quả**:
+  - Cả 4 cấu hình trên UCI #697 đều giảm nghiêm ngặt ở mọi vòng lặp ($\max_t (J^{(t)} - J^{(t-1)}) \le -6{,}780 \times 10^{-3} < 0$), với `kmeans++, n_init=10` đạt `J = 9513.505486`.
+  - `python -m pytest -q`: xanh 100% (`24 passed`).
+  - `python verify_project.py`: 0 FAIL (`no_sklearn_in_src: OK`).
+- **Vấn đề**: Không.
+- **Việc tiếp theo**: Đẩy nhánh `feature/t07-math-foundations` lên GitHub chờ duyệt để gộp vào `main`, sau đó xác nhận `T22` (`docs/references.md`) / `T08` (`PhieuGiaoNhiemVu_KMeans_v4.xlsx`) để khóa mốc `v0.2` hoặc chuyển sang `T09` (thực nghiệm $K = 2..10$).
