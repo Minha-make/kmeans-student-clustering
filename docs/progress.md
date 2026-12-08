@@ -110,3 +110,21 @@
   - `python verify_project.py`: 0 FAIL (`no_sklearn_in_src: OK`).
 - **Vấn đề**: Không.
 - **Việc tiếp theo**: Đẩy nhánh `feature/t07-math-foundations` lên GitHub chờ duyệt để gộp vào `main`, sau đó xác nhận `T22` (`docs/references.md`) / `T08` (`PhieuGiaoNhiemVu_KMeans_v4.xlsx`) để khóa mốc `v0.2` hoặc chuyển sang `T09` (thực nghiệm $K = 2..10$).
+
+
+## 2026-12-07 — Hoàn thiện `T09`: Thực nghiệm chọn `K = 2..10` trên UCI #697 (mặc định `z-score`)
+- **Đã làm**:
+  - Gộp `feature/t07-math-foundations` vào `main` (`dd241cf`), đẩy lên `origin/main` và mở nhánh `feature/t09-k-selection`.
+  - Cài đặt bảng màu `OKABE_ITO`, `plot_elbow` và `plot_k_selection_metrics` trong `src/visualize.py` đúng chuẩn `report-figure-style`.
+  - Tạo `src/run_experiments.py` (thuần NumPy/pandas/matplotlib, không import `sklearn`) khảo sát $K = 2..10$ trên `data/processed/features_zscore.csv` (`4.244 × 7`, `kmeans++`, `n_init = 10`, `RANDOM_STATE = 42`).
+  - Viết 4 unit test trong `tests/test_experiments.py`, kiểm tra trực quan 2 hình PNG mới và cập nhật `docs/figure_notes.md`.
+- **Kết quả**:
+  - `python -m src.run_experiments` sinh đủ `data/processed/k_selection_metrics.csv`, `figures/k_selection_elbow.png` và `figures/k_selection_metrics.png`:
+    - $K = 2$: `J = 16726.67`, `Silhouette = 0.6716`, `DBI = 0.8370`, `CH = 3292.16` (CH max), cỡ cụm `723 / 3521`.
+    - $K = 3$: `J = 12808.45` (`-23.42%`), `Silhouette = 0.7133`, `DBI = 0.6237` (DBI min), `CH = 2797.80`, cỡ cụm `195 / 3509`.
+    - $K = 4$: `J = 9513.51` (`-25.72%`), `Silhouette = 0.7206` (Silhouette max), `DBI = 0.9136`, `CH = 3000.11`, cỡ cụm `126 / 3443`.
+    - Từ $K = 5..10$: Silhouette giảm mạnh xuống `0.3544–0.5014`, cụm nhỏ nhất còn `18–87` mẫu.
+  - `python -m pytest -v`: **28 passed** (0 skipped).
+  - `python verify_project.py`: 0 FAIL (`no_sklearn_in_src: OK`).
+- **Vấn đề**: Các chỉ số gợi ý khác nhau (`CH -> K=2`, `DBI -> K=3`, `Silhouette -> K=4`) và xuất hiện cụm nhỏ (`126–195` mẫu) có thể chịu ảnh hưởng từ `z-score` / `noeval_2nd` / `grade == 0`; chưa chốt `D005` trước khi chạy `T10` và `T11`.
+- **Việc tiếp theo**: Đẩy nhánh `feature/t09-k-selection` lên GitHub chờ duyệt để gộp vào `main`, sau đó thực hiện `T10` (phân tích độ nhạy `z-score` vs `min-max` và `random` vs `kmeans++`).
