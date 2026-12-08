@@ -25,10 +25,10 @@ Tài liệu này ghi nhận toàn bộ các quyết định kiến trúc, dữ l
 - **Căn cứ số liệu (`docs/eda_summary.md`)**: Hệ số $\eta^2 = SS_{\text{between}}/SS_{\text{total}}$ của `Course` lên cả 7 đặc trưng đều dưới `8%` (cao nhất `0.0796` ở `approve_2nd`, `0.0783` ở `approve_1st`, `0.0620` ở `grade_1st`, `0.0493` ở `grade_2nd`), cho thấy khác biệt giữa các ngành không chi phối mạnh phương sai tổng thể của bộ đặc trưng.
 
 ## D_FEAT — Danh sách đặc trưng cuối và phép chuẩn hóa chính
-- **Trạng thái**: **Đã chốt tập đặc trưng — Phương án A** (01/12/2026) | **Chuẩn hóa chính**: Mặc định **`z-score`** (xác nhận độ nhạy ở `T10`)
+- **Trạng thái**: **Đã chốt toàn phần — 7 đặc trưng (01/12/2026), chuẩn hóa `min-max` (08/12/2026)**
 - **Quyết định tập đặc trưng**: Giữ đủ **7 đặc trưng** `FEATURE_COLS_MAIN`: `approve_1st`, `approve_2nd`, `noeval_1st`, `noeval_2nd`, `grade_1st`, `grade_2nd`, `grade_delta` (trên `4.244` dòng, 0 `NaN`/`inf`).
-- **Căn cứ & lưu ý (`docs/eda_summary.md`)**: Theo Spearman không có cặp nào `|r| > 0.8`; theo Pearson có 5 cặp `|r| > 0.8` (`approve_2nd–grade_2nd = 0.8593`, `approve_1st–approve_2nd = 0.8530`, `approve_1st–grade_1st = 0.8395`, `approve_1st–grade_2nd = 0.8047`, `grade_1st–grade_2nd = 0.8021`). Giữ đủ 7 đặc trưng giúp bảo toàn thông tin tiến độ cả hai học kỳ và biến động `grade_delta`; ảnh hưởng trọng số hình học của các cặp tương quan cao và ngoại lai `noeval_2nd = 2.0` trong khoảng cách Euclid sẽ được kiểm tra ở `T10`/`T12` và ghi nhận rõ ở phần thảo luận/hạn chế.
-- **Phép chuẩn hóa chính**: Dùng **`z-score`** làm mặc định khi chạy thực nghiệm chọn $K$ (`T09`), đối chiếu độ nhạy với `min-max` ở `T10` (chỉ đổi mặc định nếu `z-score` lộ bất thường nghiêm trọng).
+- **Căn cứ & lưu ý (`docs/eda_summary.md`)**: Theo Spearman không có cặp nào `|r| > 0.8`; theo Pearson có 5 cặp `|r| > 0.8` (`approve_2nd–grade_2nd = 0.8593`, `approve_1st–approve_2nd = 0.8530`, `approve_1st–grade_1st = 0.8395`, `approve_1st–grade_2nd = 0.8047`, `grade_1st–grade_2nd = 0.8021`). Giữ đủ 7 đặc trưng giúp bảo toàn thông tin tiến độ cả hai học kỳ và biến động `grade_delta`; ảnh hưởng trọng số hình học của các cặp tương quan cao và ngoại lai `noeval_2nd = 2.0` trong khoảng cách Euclid được phân tích rõ trong `T10`–`T12`.
+- **Phép chuẩn hóa chính**: **Đã chốt chuyển sang `min-max` (`features_minmax.csv`)** từ bằng chứng `T10`/`T11`: dưới `z-score`, các biến lệch phải mạnh (`noeval_*` với >93% bằng `0`, `max = 2.0`) bị khuếch đại và kéo `81.1%` sinh viên dồn vào một cụm chính tại `K = 4`, trong khi `min-max` nén ngoại lai vào `[0, 1]`, tránh méo khoảng cách Euclid và đạt độ ổn định `10-seed ARI = 1.0000`.
 
 ## D_FMT — Định dạng báo cáo, ưu tiên slide và lịch trình nộp/bảo vệ
 - **Trạng thái**: **Đã chốt hướng (30/11/2026); xác nhận lịch linh hoạt (06/12/2026)**
@@ -43,9 +43,12 @@ Tài liệu này ghi nhận toàn bộ các quyết định kiến trúc, dữ l
   - Hình thức nộp (bản cứng / file PDF / hệ thống): **TBD**
 
 ## D005 — Lựa chọn số cụm $K$ cuối cùng
-- **Trạng thái**: **Chờ thực nghiệm Giai đoạn 3 (`T09`–`T11`)**
-- **Câu hỏi**: Số cụm $K \in [2, 10]$ nào phản ánh tốt nhất cấu trúc hồ sơ học tập trên dữ liệu UCI #697?
-- **Căn cứ sẽ dùng**: Bảng đa chỉ số (`J`/Elbow, Silhouette, Davies-Bouldin, Calinski-Harabasz), độ nhạy chuẩn hóa/khởi tạo (`T10`), độ ổn định ARI qua nhiều seed và subsampling không hoàn lại 80%/20% + `predict()` (`T11`), và khả năng diễn giải hồ sơ cụm.
+- **Trạng thái**: **Đã chốt — `K = 4` với chuẩn hóa `min-max`** (08/12/2026)
+- **Quyết định**: Chọn số cụm chính thức **$K = 4$**, chạy `KMeansScratch(n_clusters=4, init="kmeans++", n_init=10, max_iter=300, tol=1e-4, random_state=42)` trên ma trận `min-max` (`4.244 × 7`).
+- **Căn cứ số liệu (`T09`–`T11`)**:
+  - Chỉ số nội tại `min-max, K = 4`: `J = 257.18`, `Silhouette = 0.5497`, `Davies-Bouldin = 0.7288` (giảm tốt hơn hẳn `K = 3` là `0.8223` và `K = 5` là `0.9424`), `Calinski-Harabasz = 7862.44`.
+  - Độ ổn định ARI: **`10-seed ARI = 1.0000 ± 0.0000`** (`min = 1.000`), **`80%/20% subsampling + predict() ARI = 0.9935 ± 0.0070`** (`heldout = 0.9953`).
+  - Khả năng diễn giải hồ sơ học tập: tách rõ 4 nhóm cân bằng và có ý nghĩa sư phạm (`62.3%` tiến độ cao ổn định, `20.6%` tiến độ trung bình, `4.6%` tụt dốc mạnh sang điểm `0` ở kỳ 2, `12.6%` trì trệ/điểm `0` ngay từ kỳ 1), khắc phục tình trạng dồn `81.1%` mẫu vào một cụm của `z-score`.
 
 ## D_T05 — Tiêu chí kiểm thử đối chiếu `KMeansScratch` với `scikit-learn`
 - **Trạng thái**: **Đạt thực nghiệm trên `T05` (`ARI = 1.0`, `rel_diff_J = 0`); chờ GVHD xác nhận kèm `T08`**
