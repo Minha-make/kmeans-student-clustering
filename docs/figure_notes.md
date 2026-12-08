@@ -11,3 +11,4 @@ Theo quy ước trong skill `report-figure-style`, mọi biểu đồ lưu vào 
 | `grade_zero_by_target.png` | Phân bố Target của nhóm điểm bằng 0 ở kỳ 1 và kỳ 2 | `python -m src.run_eda` | 42 | EDA (T03, D003), khổ 6.4x4.0, dpi 300 |
 | `k_selection_elbow.png` | Đường cong Elbow hàm mục tiêu J (WCSS) theo K = 2..10 (z-score) | `python -m src.run_experiments` | 42 | T09, khổ 6.4x4.0, bảng màu Okabe-Ito, dpi 300 |
 | `k_selection_metrics.png` | Lưới 1x3 chỉ số Silhouette, DBI và Calinski-Harabasz theo K = 2..10 (z-score) | `python -m src.run_experiments` | 42 | T09, lưới 1x3, đánh dấu K tốt nhất từng chỉ số, dpi 300 |
+| `init_comparison.png` | Lưới 1x3 so sánh z-score vs min-max (Silhouette, ARI) và random vs kmeans++ (J TB ± ĐLC) | `python -m src.run_sensitivity` | 42 | T10, lưới 1x3, bảng màu Okabe-Ito, dpi 300 |
