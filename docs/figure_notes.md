@@ -13,3 +13,5 @@ Theo quy ước trong skill `report-figure-style`, mọi biểu đồ lưu vào 
 | `k_selection_metrics.png` | Lưới 1x3 chỉ số Silhouette, DBI và Calinski-Harabasz theo K = 2..10 (z-score) | `python -m src.run_experiments` | 42 | T09, lưới 1x3, đánh dấu K tốt nhất từng chỉ số, dpi 300 |
 | `init_comparison.png` | Lưới 1x3 so sánh z-score vs min-max (Silhouette, ARI) và random vs kmeans++ (J TB ± ĐLC) | `python -m src.run_sensitivity` | 42 | T10, lưới 1x3, bảng màu Okabe-Ito, dpi 300 |
 | `stability_ari.png` | Lưới 1x2 độ ổn định ARI qua 10 seed (K=2..10) và subsampling 80%/20% + predict() (K=2..6) | `python -m src.run_stability` | 42 | T11, z-score vs min-max, bảng màu Okabe-Ito, dpi 300 |
+| `pca_2d.png` | Phân bố 4.244 sinh viên và 4 tâm cụm K=4 (min-max) chiếu trên PCA 2D thuần NumPy SVD | `python -m src.run_profiling` | 42 | T12, giữ lại 89.6% phương sai (PC1=82.5%, PC2=7.2%), Okabe-Ito, dpi 300 |
+| `cluster_centers.png` | Heatmap hồ sơ tâm cụm K=4 (min-max) kèm trung bình thang gốc trên 7 đặc trưng | `python -m src.run_profiling` | 42 | T12, đối chiếu tâm chuẩn hóa và thang gốc, dpi 300 |
