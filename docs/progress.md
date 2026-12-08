@@ -128,3 +128,18 @@
   - `python verify_project.py`: 0 FAIL (`no_sklearn_in_src: OK`).
 - **Vấn đề**: Các chỉ số gợi ý khác nhau (`CH -> K=2`, `DBI -> K=3`, `Silhouette -> K=4`) và xuất hiện cụm nhỏ (`126–195` mẫu) có thể chịu ảnh hưởng từ `z-score` / `noeval_2nd` / `grade == 0`; chưa chốt `D005` trước khi chạy `T10` và `T11`.
 - **Việc tiếp theo**: Đẩy nhánh `feature/t09-k-selection` lên GitHub chờ duyệt để gộp vào `main`, sau đó thực hiện `T10` (phân tích độ nhạy `z-score` vs `min-max` và `random` vs `kmeans++`).
+
+
+## 2026-12-08 — Hoàn thiện `T10`: Phân tích độ nhạy chuẩn hóa và khởi tạo (`src/run_sensitivity.py`)
+- **Đã làm**:
+  - Gộp `feature/t09-k-selection` vào `main` (`52d48c2`), đẩy lên `origin/main` và mở nhánh `feature/t10-scaler-init-sensitivity`.
+  - Tạo `src/run_sensitivity.py` (thuần NumPy/pandas/matplotlib, không import `sklearn`) thực hiện: (1) so sánh `z-score` vs `min-max` trên `K = 2..10` kèm `ARI(z, mm)`, (2) kiểm tra hồ sơ cụm nhỏ nhất tại `K = 3, 4` (`noeval_*` và `grade == 0`), và (3) so sánh `random` vs `kmeans++` (`n_init = 1` qua 10 seed cố định và `n_init = 10` trên `K = 2..6`) cho cả hai phép chuẩn hóa.
+  - Bổ sung 3 unit test vào `tests/test_experiments.py`, kiểm tra trực quan `figures/init_comparison.png` và cập nhật `docs/figure_notes.md`.
+- **Kết quả**:
+  - `python -m src.run_sensitivity` xuất `data/processed/scaler_init_comparison.csv` (58 dòng) và `figures/init_comparison.png`:
+    - **So sánh chuẩn hóa**: Tại $K = 2$, `z-score` và `min-max` đồng thuận rất cao (`ARI = 0.9037`, `Sil = 0.6716` vs `0.6989`). Từ $K = 3..10$, `ARI` giảm còn `0.4421–0.6158` do `z-score` phóng đại phương sai chuẩn hóa của biến lệch `noeval_*` (`max = 2.0`), tách cụm nhỏ `126` mẫu tại `K = 4` (`noeval_2nd` TB `0.599`, `max = 2.000`) và `195` mẫu rớt điểm kỳ 2 tại `K = 3` (`grade_1st = 11.86 -> grade_2nd = 0.05`); trong khi `min-max` nén `noeval_2nd` về `[0, 1]` và giữ cụm chính cân bằng hơn (`MinSz = 695` tại `K = 3`, `194` tại `K = 4`).
+    - **So sánh khởi tạo (`z-score`, `K = 4..6`, `n_init = 1`)**: `kmeans++` đạt $J$ trung bình thấp hơn rõ rệt (`K=4`: `10193.2` vs `11171.2`; `K=5`: `8394.6` vs `9768.4`; `K=6`: `6754.7` vs `7947.9`) và hội tụ ít vòng lặp hơn (`10.6–13.5` vs `14.2–38.1`); riêng với `n_init = 1` ở `K = 2, 3`, 1 seed kém may mắn khiến `J_std` của `kmeans++` cao hơn (`4092.7` và `2254.4`), khẳng định lý do cần chạy `n_init = 10`.
+  - `python -m pytest -v`: **31 passed** (0 skipped).
+  - `python verify_project.py`: 0 FAIL (`no_sklearn_in_src: OK`).
+- **Vấn đề**: Kết quả `K >= 3` nhạy đáng kể với việc chọn `z-score` hay `min-max` (`ARI ~ 0.48–0.62`); chờ bạn xác nhận giữ `z-score` hay chuyển `min-max` (hoặc khảo sát tiếp cả hai trong `T11`) trước khi khóa `D005`.
+- **Việc tiếp theo**: Đẩy nhánh `feature/t10-scaler-init-sensitivity` lên GitHub chờ duyệt để gộp vào `main`, xác nhận cấu hình chuẩn hóa cho `T11` (độ ổn định ARI nhiều seed & subsampling 80%/20%).

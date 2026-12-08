@@ -9,8 +9,13 @@ import pandas as pd
 import pytest
 
 from src.config import RANDOM_STATE
-from src.features import FEATURE_COLS_MAIN
+from src.features import FEATURE_COLS_MAIN, MinMaxScaler, ZScoreScaler
 from src.run_experiments import evaluate_k_range, load_scaled_X
+from src.run_sensitivity import (
+    compare_inits,
+    compare_scalers,
+    plot_init_and_scaler_comparison,
+)
 from src.synthetic_data import generate_synthetic_clusters
 from src.visualize import plot_elbow, plot_k_selection_metrics
 
@@ -108,3 +113,72 @@ def test_load_scaled_x_excludes_target_and_uses_7_features(tmp_path: Path) -> No
 
     with pytest.raises(ValueError, match="scaler"):
         load_scaled_X(scaler="robust", data_dir=tmp_path)
+
+
+def test_compare_scalers_returns_ari_and_metrics() -> None:
+    """Kiểm tra compare_scalers trả về đủ dòng cho z-score/min-max và ARI hợp lệ."""
+    X_raw, _, _ = generate_synthetic_clusters(
+        n_samples_per_cluster=30,
+        n_clusters=3,
+        n_features=7,
+        cluster_std=0.8,
+        random_state=RANDOM_STATE,
+    )
+    X_z = ZScoreScaler().fit_transform(X_raw)
+    X_mm = MinMaxScaler().fit_transform(X_raw)
+
+    df = compare_scalers(X_z, X_mm, k_values=(2, 3, 4), n_init=4, random_state=RANDOM_STATE)
+    assert len(df) == 6
+    assert set(df["experiment_type"]) == {"scaler_comparison"}
+    assert set(df["scaler"]) == {"zscore", "minmax"}
+    assert np.all((df["ari_vs_other"] >= -1.0) & (df["ari_vs_other"] <= 1.0))
+    for k_val in (2, 3, 4):
+        sub = df[df["k"] == k_val]
+        assert sub["ari_vs_other"].nunique() == 1
+
+
+def test_compare_inits_returns_random_and_kmeanspp_stats() -> None:
+    """Kiểm tra compare_inits tính đủ thống kê n_init=1 (nhiều seed) và n_init=10."""
+    X_raw, _, _ = generate_synthetic_clusters(
+        n_samples_per_cluster=25,
+        n_clusters=3,
+        n_features=7,
+        cluster_std=0.8,
+        random_state=RANDOM_STATE,
+    )
+    X_z = ZScoreScaler().fit_transform(X_raw)
+
+    df = compare_inits(
+        X_z,
+        scaler_name="zscore",
+        k_values=(2, 3),
+        n_seeds=4,
+        random_state=RANDOM_STATE,
+    )
+    assert len(df) == 8
+    assert set(df["experiment_type"]) == {"init_comparison_n1", "init_comparison_n10"}
+    n1_rows = df[df["experiment_type"] == "init_comparison_n1"]
+    assert np.all(n1_rows["inertia_min"] <= n1_rows["inertia_mean"] + 1e-9)
+    assert np.all(n1_rows["inertia_mean"] <= n1_rows["inertia_max"] + 1e-9)
+    assert np.all(n1_rows["inertia_std"] >= 0.0)
+
+
+def test_plot_init_and_scaler_comparison_saves_png(tmp_path: Path) -> None:
+    """Kiểm tra hàm vẽ biểu đồ độ nhạy T10 lưu được tệp PNG hợp lệ."""
+    X_raw, _, _ = generate_synthetic_clusters(
+        n_samples_per_cluster=25,
+        n_clusters=3,
+        n_features=7,
+        cluster_std=0.8,
+        random_state=RANDOM_STATE,
+    )
+    X_z = ZScoreScaler().fit_transform(X_raw)
+    X_mm = MinMaxScaler().fit_transform(X_raw)
+
+    df_s = compare_scalers(X_z, X_mm, k_values=(2, 3, 4), n_init=4, random_state=RANDOM_STATE)
+    df_i = compare_inits(X_z, "zscore", k_values=(2, 3), n_seeds=3, random_state=RANDOM_STATE)
+    df_all = pd.concat([df_s, df_i], ignore_index=True)
+
+    out_png = tmp_path / "init_comparison_test.png"
+    plot_init_and_scaler_comparison(df_all, output_path=out_png)
+    assert out_png.is_file() and out_png.stat().st_size > 1000
