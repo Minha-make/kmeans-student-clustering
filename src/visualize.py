@@ -205,46 +205,243 @@ def plot_k_selection_metrics(
     _save_or_close(fig, output_path)
 
 
+def compute_pca_2d(
+    X: np.ndarray,
+    centers: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray | None, np.ndarray]:
+    """Tính PCA 2 chiều bằng phân rã SVD trên NumPy và tỷ lệ phương sai giải thích.
+
+    Đầu vào:
+        X: Ma trận đặc trưng đã chuẩn hóa kích thước ``(n_samples, n_features)`` (``n_features >= 2``).
+        centers: Ma trận tâm cụm tùy chọn kích thước ``(n_clusters, n_features)``.
+
+    Đầu ra:
+        Bộ ba ``(X_pca, centers_pca, explained_variance_ratio)`` gồm tọa độ chiếu 2D của ``X``,
+        tọa độ chiếu 2D của ``centers`` (hoặc ``None``) và vector tỷ lệ phương sai toàn bộ các trục.
+    """
+    arr = np.asarray(X, dtype=np.float64)
+    if arr.ndim != 2 or arr.shape[0] < 2 or arr.shape[1] < 2:
+        raise ValueError(
+            f"X phải là mảng 2 chiều với >= 2 mẫu và >= 2 đặc trưng, nhận shape={arr.shape}."
+        )
+    if not np.isfinite(arr).all():
+        raise ValueError("X chứa giá trị NaN hoặc vô cực (inf).")
+
+    mean_vec = np.mean(arr, axis=0, keepdims=True)
+    X_centered = arr - mean_vec
+
+    _, singular_values, vt = np.linalg.svd(X_centered, full_matrices=False)
+    # Quy ước dấu xác định (khớp svd_flip của scikit-learn) để tọa độ không bị đảo dấu ngẫu nhiên
+    max_abs_cols = np.argmax(np.abs(vt), axis=1)
+    signs = np.sign(vt[np.arange(vt.shape[0]), max_abs_cols])
+    signs[signs == 0.0] = 1.0
+    vt_flipped = vt * signs[:, None]
+
+    components_2d = vt_flipped[:2].T
+    X_pca = X_centered @ components_2d
+
+    centers_pca: np.ndarray | None = None
+    if centers is not None:
+        c_arr = np.asarray(centers, dtype=np.float64)
+        if c_arr.ndim != 2 or c_arr.shape[1] != arr.shape[1]:
+            raise ValueError(
+                f"centers phải có shape=(K, {arr.shape[1]}), nhận {c_arr.shape}."
+            )
+        if not np.isfinite(c_arr).all():
+            raise ValueError("centers chứa giá trị NaN hoặc vô cực (inf).")
+        centers_pca = (c_arr - mean_vec) @ components_2d
+
+    variances = (singular_values ** 2) / (arr.shape[0] - 1)
+    total_var = float(np.sum(variances))
+    if total_var > 0.0:
+        explained_ratio = variances / total_var
+    else:
+        explained_ratio = np.zeros_like(variances)
+
+    return X_pca, centers_pca, explained_ratio
+
+
 def plot_pca_2d(
     X: np.ndarray,
     labels: np.ndarray,
     centers: np.ndarray | None = None,
     output_path: Path | None = None,
-) -> None:
-    """Chiếu dữ liệu lên 2 thành phần chính (PCA 2D) và vẽ phân bố các cụm.
+    cluster_labels: Sequence[str] | None = None,
+    title: str = "Phân bố các cụm trong không gian PCA 2D",
+) -> np.ndarray:
+    """Chiếu dữ liệu lên 2 thành phần chính (PCA 2D) bằng NumPy SVD và vẽ phân bố cụm.
 
     Đầu vào:
         X: Ma trận đặc trưng đã chuẩn hóa kích thước ``(n_samples, n_features)``.
         labels: Mảng nhãn cụm kích thước ``(n_samples,)``.
         centers: Mảng tâm cụm kích thước ``(n_clusters, n_features)`` (tùy chọn).
-        output_path: Đường dẫn file ảnh đầu ra nếu cần lưu.
+        output_path: Đường dẫn file ảnh PNG đầu ra (tùy chọn).
+        cluster_labels: Nhãn chú giải cho từng cụm (tùy chọn).
+        title: Tiêu đề cơ sở của biểu đồ.
 
     Đầu ra:
-        Không trả về giá trị (lưu biểu đồ phân tán PCA 2D tới ``output_path``).
-
-    TODO:
-        Tính 2 thành phần chính bằng phân rã SVD/eigen trên NumPy, vẽ các điểm theo cụm
-        và đánh dấu tâm cụm (nếu có).
+        Mảng ``explained_variance_ratio`` toàn bộ các thành phần chính.
     """
-    raise NotImplementedError("TODO: Cài đặt hàm vẽ biểu đồ PCA 2D.")
+    lbl_arr = np.asarray(labels)
+    if lbl_arr.ndim != 1 or lbl_arr.shape[0] != X.shape[0]:
+        raise ValueError("labels phải là mảng 1 chiều cùng số mẫu với X.")
+
+    X_pca, centers_pca, explained_ratio = compute_pca_2d(X, centers=centers)
+    var_pc1 = float(explained_ratio[0] * 100.0)
+    var_pc2 = float(explained_ratio[1] * 100.0)
+    var_2d = var_pc1 + var_pc2
+
+    unique_ids = np.unique(lbl_arr)
+    configure_matplotlib_style()
+    fig, ax = plt.subplots(figsize=(7.4, 4.8), dpi=300)
+
+    for idx, cid in enumerate(unique_ids):
+        mask = lbl_arr == cid
+        count = int(np.sum(mask))
+        pct = count / X.shape[0] * 100.0
+        color = CLUSTER_PALETTE[idx % len(CLUSTER_PALETTE)]
+        marker = CLUSTER_MARKERS[idx % len(CLUSTER_MARKERS)]
+        label_name = (
+            cluster_labels[idx]
+            if cluster_labels is not None and idx < len(cluster_labels)
+            else f"Cụm {int(cid)}"
+        )
+        ax.scatter(
+            X_pca[mask, 0],
+            X_pca[mask, 1],
+            s=18,
+            alpha=0.55,
+            color=color,
+            marker=marker,
+            edgecolors="none",
+            label=f"{label_name} (n={count}, {pct:.1f}%)",
+        )
+
+    if centers_pca is not None:
+        for idx in range(centers_pca.shape[0]):
+            color = CLUSTER_PALETTE[idx % len(CLUSTER_PALETTE)]
+            cx = float(centers_pca[idx, 0])
+            cy = float(centers_pca[idx, 1])
+            ax.scatter(
+                [cx],
+                [cy],
+                s=230,
+                color=color,
+                marker="*",
+                edgecolors=OKABE_ITO["black"],
+                linewidths=1.1,
+                zorder=6,
+            )
+            ax.annotate(
+                f"C{idx}",
+                (cx, cy),
+                xytext=(6, 6),
+                textcoords="offset points",
+                fontsize=10.5,
+                fontweight="bold",
+                color=OKABE_ITO["black"],
+                bbox={"boxstyle": "round,pad=0.18", "facecolor": "white", "alpha": 0.82, "edgecolor": "none"},
+                zorder=7,
+            )
+
+    ax.axhline(0.0, color="#999999", linestyle=":", linewidth=0.9, alpha=0.6)
+    ax.axvline(0.0, color="#999999", linestyle=":", linewidth=0.9, alpha=0.6)
+    ax.set_xlabel(f"Thành phần chính 1 - PC1 ({var_pc1:.1f}% phương sai)")
+    ax.set_ylabel(f"Thành phần chính 2 - PC2 ({var_pc2:.1f}% phương sai)")
+    ax.set_title(f"{title} (tổng {var_2d:.1f}% phương sai)")
+    ax.grid(True, linestyle="--", alpha=0.25)
+    ax.legend(loc="best", frameon=True, markerscale=1.35)
+    fig.tight_layout()
+    _save_or_close(fig, output_path)
+    return explained_ratio
 
 
 def plot_cluster_centers(
     centers: np.ndarray,
     feature_names: Sequence[str],
     output_path: Path | None = None,
+    raw_annotations: np.ndarray | None = None,
+    cluster_labels: Sequence[str] | None = None,
+    title: str = "Hồ sơ tâm cụm theo 7 đặc trưng (thang min-max và thang gốc)",
 ) -> None:
-    """Vẽ biểu đồ so sánh giá trị tâm cụm trên từng đặc trưng để diễn giải cụm.
+    """Vẽ heatmap so sánh giá trị tâm cụm trên từng đặc trưng để diễn giải cụm.
 
     Đầu vào:
-        centers: Ma trận tâm cụm kích thước ``(n_clusters, n_features)``.
+        centers: Ma trận tâm cụm đã chuẩn hóa kích thước ``(n_clusters, n_features)``.
         feature_names: Danh sách tên các đặc trưng tương ứng theo cột.
-        output_path: Đường dẫn file ảnh đầu ra nếu cần lưu.
+        output_path: Đường dẫn file ảnh PNG đầu ra (tùy chọn).
+        raw_annotations: Ma trận giá trị trung bình ở thang gốc cùng shape để hiển thị kèm trong ô.
+        cluster_labels: Danh sách tên hàng theo cụm (tùy chọn).
+        title: Tiêu đề biểu đồ.
 
     Đầu ra:
-        Không trả về giá trị (lưu biểu đồ tâm cụm tới ``output_path``).
-
-    TODO:
-        Vẽ heatmap hoặc parallel/grouped bar chart thể hiện hồ sơ từng cụm theo ``feature_names``.
+        Không trả về giá trị (lưu biểu đồ heatmap tới ``output_path``).
     """
-    raise NotImplementedError("TODO: Cài đặt hàm vẽ biểu đồ tâm cụm.")
+    c_arr = np.asarray(centers, dtype=np.float64)
+    feat_list = list(feature_names)
+    if c_arr.ndim != 2 or c_arr.shape[0] == 0 or c_arr.shape[1] != len(feat_list):
+        raise ValueError(
+            f"Kích thước centers {c_arr.shape} không khớp độ dài feature_names ({len(feat_list)})."
+        )
+    if not np.isfinite(c_arr).all():
+        raise ValueError("centers chứa giá trị NaN hoặc vô cực (inf).")
+
+    raw_arr: np.ndarray | None = None
+    if raw_annotations is not None:
+        raw_arr = np.asarray(raw_annotations, dtype=np.float64)
+        if raw_arr.shape != c_arr.shape:
+            raise ValueError(
+                f"raw_annotations shape {raw_arr.shape} không khớp centers {c_arr.shape}."
+            )
+
+    n_clusters, n_features = c_arr.shape
+    row_names = (
+        list(cluster_labels)
+        if cluster_labels is not None and len(cluster_labels) == n_clusters
+        else [f"Cụm {idx}" for idx in range(n_clusters)]
+    )
+
+    configure_matplotlib_style()
+    fig, ax = plt.subplots(figsize=(9.0, 4.5), dpi=300)
+    vmin = float(min(0.0, np.min(c_arr)))
+    vmax = float(max(1.0, np.max(c_arr)))
+    im = ax.imshow(c_arr, cmap="YlGnBu", aspect="auto", vmin=vmin, vmax=vmax)
+
+    cbar = fig.colorbar(im, ax=ax, pad=0.02)
+    cbar.set_label("Giá trị tâm cụm (thang min-max)", fontsize=10.5)
+
+    ax.set_xticks(np.arange(n_features))
+    ax.set_xticklabels(feat_list, rotation=20, ha="right")
+    ax.set_yticks(np.arange(n_clusters))
+    ax.set_yticklabels(row_names)
+    ax.set_title(title, pad=12)
+
+    # Vẽ khung phân cách nhẹ giữa các ô và ẩn spine ngoài
+    ax.set_xticks(np.arange(-0.5, n_features, 1), minor=True)
+    ax.set_yticks(np.arange(-0.5, n_clusters, 1), minor=True)
+    ax.grid(which="minor", color="white", linestyle="-", linewidth=1.6)
+    ax.tick_params(which="minor", bottom=False, left=False)
+
+    mid_val = 0.58 * (vmin + vmax)
+    for row_idx in range(n_clusters):
+        for col_idx in range(n_features):
+            val = float(c_arr[row_idx, col_idx])
+            txt_color = "white" if val >= mid_val else OKABE_ITO["black"]
+            if raw_arr is not None:
+                raw_val = float(raw_arr[row_idx, col_idx])
+                cell_text = f"{val:.2f}\n({raw_val:.2f})"
+            else:
+                cell_text = f"{val:.2f}"
+            ax.text(
+                col_idx,
+                row_idx,
+                cell_text,
+                ha="center",
+                va="center",
+                color=txt_color,
+                fontsize=9.8,
+                fontweight="normal",
+            )
+
+    fig.tight_layout()
+    _save_or_close(fig, output_path)
