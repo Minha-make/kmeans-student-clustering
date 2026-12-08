@@ -12,3 +12,4 @@ Theo quy ước trong skill `report-figure-style`, mọi biểu đồ lưu vào 
 | `k_selection_elbow.png` | Đường cong Elbow hàm mục tiêu J (WCSS) theo K = 2..10 (z-score) | `python -m src.run_experiments` | 42 | T09, khổ 6.4x4.0, bảng màu Okabe-Ito, dpi 300 |
 | `k_selection_metrics.png` | Lưới 1x3 chỉ số Silhouette, DBI và Calinski-Harabasz theo K = 2..10 (z-score) | `python -m src.run_experiments` | 42 | T09, lưới 1x3, đánh dấu K tốt nhất từng chỉ số, dpi 300 |
 | `init_comparison.png` | Lưới 1x3 so sánh z-score vs min-max (Silhouette, ARI) và random vs kmeans++ (J TB ± ĐLC) | `python -m src.run_sensitivity` | 42 | T10, lưới 1x3, bảng màu Okabe-Ito, dpi 300 |
+| `stability_ari.png` | Lưới 1x2 độ ổn định ARI qua 10 seed (K=2..10) và subsampling 80%/20% + predict() (K=2..6) | `python -m src.run_stability` | 42 | T11, z-score vs min-max, bảng màu Okabe-Ito, dpi 300 |
