@@ -159,3 +159,18 @@
   - `python verify_project.py`: 0 FAIL (`no_sklearn_in_src: OK`).
 - **Vấn đề**: Chưa chốt `D005` — chờ sinh viên chọn cấu hình cuối (`scaler` và `K`) trước khi sang `T12`.
 - **Việc tiếp theo**: Đẩy nhánh `feature/t11-stability-ari` lên GitHub chờ duyệt, sinh viên tự chốt Cổng `D005` vào `docs/decisions.md` và chuyển sang `T12` (trực quan hóa PCA 2D, tâm cụm và đặt tên hồ sơ học tập).
+
+
+## 2026-12-08 (tiếp) — Chốt Cổng `D005` (`min-max`, `K = 4`) và hoàn thiện `T12` (`src/visualize.py`, `src/run_profiling.py`)
+- **Đã làm**:
+  - Gộp `feature/t11-stability-ari` vào `main` (`9d9ff0d`), đẩy lên `origin/main` và mở nhánh `feature/t12-cluster-profiling`.
+  - Ghi nhận quyết định của sinh viên tại Cổng `D005` và `D_FEAT` vào `docs/decisions.md`: chọn **`K = 4`** với chuẩn hóa **`min-max`** (`kmeans++`, `n_init = 10`, `RANDOM_STATE = 42`).
+  - Hoàn thiện hoàn toàn `src/visualize.py` (gỡ bỏ mọi khung `NotImplementedError`): `compute_pca_2d` (NumPy SVD với quy ước dấu xác định), `plot_pca_2d`, `plot_cluster_centers` (heatmap kèm giá trị thang gốc).
+  - Tạo `src/run_profiling.py` xuất `data/processed/cluster_assignments.csv` (`4.244` dòng), `data/processed/cluster_profiles.csv`, `figures/pca_2d.png`, `figures/cluster_centers.png`; soạn `docs/cluster_interpretation.md`; bổ sung 3 test đối chiếu `sklearn.decomposition.PCA` vào `tests/test_visualize.py`.
+- **Kết quả**:
+  - Mô hình chốt `D005`: `J = 257.1760`, `n_iter = 16`, `Silhouette = 0.5497`, `DBI = 0.7288`, `CH = 7862.44`.
+  - PCA 2D giữ lại **`89.63%` phương sai** (`PC1 = 82.45%`, `PC2 = 7.18%`, `PC7 = 0.00%` do `grade_delta = grade_2nd - grade_1st`).
+  - Bốn cụm tách rõ (`n = 4.244`): Cụm 0 (`2.642`, `62.3%`, đạt cao `0.93/0.93`, điểm `13.04/13.06`), Cụm 1 (`874`, `20.6%`, tiến độ TB `0.61/0.52`, điểm `11.82/11.81`), Cụm 2 (`534`, `12.6%`, trì trệ từ kỳ 1 `0.00/0.83`, `100%` điểm 0 kỳ 1), Cụm 3 (`194`, `4.6%`, đứt gãy kỳ 2 `11.84 -> 0.00`, `delta = -11.84`).
+  - `python -m pytest -v`: **36 passed** (0 skipped); `python verify_project.py`: **31 OK, 1 WARN, 0 FAIL** (`skeleton_modules: OK`, `no_sklearn_in_src: OK`).
+- **Vấn đề**: Không; đã đề xuất 4 tên hồ sơ học tập trong `docs/cluster_interpretation.md` để sinh viên duyệt/chỉnh trước `T13`.
+- **Việc tiếp theo**: Đẩy nhánh `feature/t12-cluster-profiling` lên GitHub chờ duyệt để gộp vào `main`, sau đó thực hiện `T13` (kiểm chứng hậu nghiệm với `Target`, `PROFILE_COLS` và xếp loại điểm).
