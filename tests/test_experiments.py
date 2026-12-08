@@ -16,6 +16,7 @@ from src.run_sensitivity import (
     compare_scalers,
     plot_init_and_scaler_comparison,
 )
+from src.run_stability import evaluate_stability, plot_stability_ari
 from src.synthetic_data import generate_synthetic_clusters
 from src.visualize import plot_elbow, plot_k_selection_metrics
 
@@ -181,4 +182,62 @@ def test_plot_init_and_scaler_comparison_saves_png(tmp_path: Path) -> None:
 
     out_png = tmp_path / "init_comparison_test.png"
     plot_init_and_scaler_comparison(df_all, output_path=out_png)
+    assert out_png.is_file() and out_png.stat().st_size > 1000
+
+
+def test_evaluate_stability_returns_expected_methods_and_bounds() -> None:
+    """Kiểm tra evaluate_stability tính đủ multi_seed và subsample_80_20 trong miền hợp lệ."""
+    X_raw, _, _ = generate_synthetic_clusters(
+        n_samples_per_cluster=25,
+        n_clusters=3,
+        n_features=7,
+        cluster_std=0.75,
+        random_state=RANDOM_STATE,
+    )
+    X_z = ZScoreScaler().fit_transform(X_raw)
+    X_mm = MinMaxScaler().fit_transform(X_raw)
+
+    df = evaluate_stability(
+        X_z,
+        X_mm,
+        k_seed_values=(2, 3),
+        k_sub_values=(2, 3),
+        n_runs=3,
+        n_subsamples=3,
+        n_init=3,
+        random_state=RANDOM_STATE,
+    )
+    assert len(df) == 8
+    assert set(df["method"]) == {"multi_seed", "subsample_80_20"}
+    assert set(df["scaler"]) == {"zscore", "minmax"}
+    assert np.all((df["mean_ari"] >= -1.0) & (df["mean_ari"] <= 1.0))
+    assert np.all(df["min_ari"] <= df["mean_ari"] + 1e-12)
+    assert np.all(df["mean_ari"] <= df["max_ari"] + 1e-12)
+    assert np.all(df["std_ari"] >= 0.0)
+
+
+def test_plot_stability_ari_saves_png(tmp_path: Path) -> None:
+    """Kiểm tra hàm vẽ biểu đồ độ ổn định T11 lưu được tệp PNG hợp lệ."""
+    X_raw, _, _ = generate_synthetic_clusters(
+        n_samples_per_cluster=25,
+        n_clusters=3,
+        n_features=7,
+        cluster_std=0.75,
+        random_state=RANDOM_STATE,
+    )
+    X_z = ZScoreScaler().fit_transform(X_raw)
+    X_mm = MinMaxScaler().fit_transform(X_raw)
+
+    df_stab = evaluate_stability(
+        X_z,
+        X_mm,
+        k_seed_values=(2, 3),
+        k_sub_values=(2, 3),
+        n_runs=3,
+        n_subsamples=3,
+        n_init=3,
+        random_state=RANDOM_STATE,
+    )
+    out_png = tmp_path / "stability_ari_test.png"
+    plot_stability_ari(df_stab, output_path=out_png)
     assert out_png.is_file() and out_png.stat().st_size > 1000

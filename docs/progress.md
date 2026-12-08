@@ -143,3 +143,19 @@
   - `python verify_project.py`: 0 FAIL (`no_sklearn_in_src: OK`).
 - **Vấn đề**: Kết quả `K >= 3` nhạy đáng kể với việc chọn `z-score` hay `min-max` (`ARI ~ 0.48–0.62`); chờ bạn xác nhận giữ `z-score` hay chuyển `min-max` (hoặc khảo sát tiếp cả hai trong `T11`) trước khi khóa `D005`.
 - **Việc tiếp theo**: Đẩy nhánh `feature/t10-scaler-init-sensitivity` lên GitHub chờ duyệt để gộp vào `main`, xác nhận cấu hình chuẩn hóa cho `T11` (độ ổn định ARI nhiều seed & subsampling 80%/20%).
+
+
+## 2026-12-08 (tiếp) — Hoàn thiện `T11`: Đánh giá độ ổn định ARI và chuẩn bị căn cứ Cổng `D005`
+- **Đã làm**:
+  - Gộp `feature/t10-scaler-init-sensitivity` vào `main` (`3940b74`), đẩy lên `origin/main` và mở nhánh `feature/t11-stability-ari`.
+  - Tạo `src/run_stability.py` (thuần NumPy/pandas/matplotlib, không import `sklearn`) chạy kiểm định `multi_seed` (`10` seed, `K = 2..10`) và `subsample_80_20` (`20` lượt 80%/20% + `predict()`, `K = 2..6`) cho cả `z-score` và `min-max`, kèm xem trước hồ sơ thang gốc ở `K = 3, 4`.
+  - Bổ sung 2 unit test vào `tests/test_experiments.py`, kiểm tra trực quan `figures/stability_ari.png` và cập nhật `docs/figure_notes.md`.
+- **Kết quả**:
+  - `python -m src.run_stability` xuất `data/processed/stability_ari.csv` (28 dòng) và `figures/stability_ari.png`:
+    - **Qua 10 seed (`n_init = 10`)**: `z-score` đạt `ARI = 1.0000` (`K=2, 3`), `0.9995 ± 0.0005` (`K=4`), giảm còn `0.8941 ± 0.1858` ở `K=5`; `min-max` đạt **`1.0000 ± 0.0000` ở cả `K = 2, 3, 4`** và `0.9978 ± 0.0043` ở `K = 5`.
+    - **Subsampling 80%/20% + `predict()` (20 lượt)**: `K = 4` ổn định rất cao ở cả hai phép chuẩn hóa — `z-score` đạt `0.9922 ± 0.0082` (`heldout = 0.9898`), `min-max` đạt **`0.9935 ± 0.0070` (`heldout = 0.9953`)**; riêng `K = 5` trên `z-score` tụt mạnh xuống `0.6143 ± 0.1824`.
+    - **Xem trước hồ sơ cụm (`K = 4`)**: `z-score` gom `81.1%` (`3.443` SV) vào cụm chính và tách `126` SV `noeval` cao (`ne2 = 0.60`), trong khi `min-max` tách cân bằng 4 hồ sơ rõ rệt (`62.3%` đạt cao `13.04/13.06`; `20.6%` trung bình khá `11.82/11.81`; `4.6%` rớt kỳ 2 `11.84 -> 0.00`; `12.6%` yếu ngay kỳ 1 `0.00/0.83`).
+  - `python -m pytest -v`: **33 passed** (0 skipped).
+  - `python verify_project.py`: 0 FAIL (`no_sklearn_in_src: OK`).
+- **Vấn đề**: Chưa chốt `D005` — chờ sinh viên chọn cấu hình cuối (`scaler` và `K`) trước khi sang `T12`.
+- **Việc tiếp theo**: Đẩy nhánh `feature/t11-stability-ari` lên GitHub chờ duyệt, sinh viên tự chốt Cổng `D005` vào `docs/decisions.md` và chuyển sang `T12` (trực quan hóa PCA 2D, tâm cụm và đặt tên hồ sơ học tập).
